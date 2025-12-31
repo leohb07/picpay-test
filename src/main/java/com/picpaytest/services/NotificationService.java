@@ -9,6 +9,6 @@ public class NotificationService {
     public void send(User user, String message) {
         String email = user.getEmail();
 //        NotificationDTO notificationRequest = new NotificationDTO(email, message);
-        System.out.println("Menssagem " + message + " enviada para o email: " + email);
+        System.out.println("Menssagem " + message);
     }
 }
