@@ -1,5 +1,6 @@
 package com.picpaytest.domain.user;
 
+import com.picpaytest.dtos.UserDTO;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -24,4 +25,13 @@ public class User {
     private String password;
     private BigDecimal balance;
     private UserType type;
+
+    public User(UserDTO dto) {
+        this.fullName = dto.fullName();
+        this.document = dto.document();
+        this.email = dto.email();
+        this.password = dto.password();
+        this.balance = dto.balance();
+        this.type = dto.type();
+    }
 }
