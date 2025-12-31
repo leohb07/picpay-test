@@ -25,29 +25,30 @@ public class TransactionService {
     @Autowired
     private NotificationService notificationService;
 
-    public void createTransaction(TransactionDTO transaction) throws Exception {
+    public Transaction create(TransactionDTO transaction) throws Exception {
         User sender = this.userService.findUserById(transaction.senderId());
         User receiver = this.userService.findUserById(transaction.receiverId());
         BigDecimal transactionValue = transaction.value();
-        this.validateTransaction(sender, transactionValue);
-        Transaction newTransaction = this.saveTransaction(transactionValue, sender, receiver);
+        this.validate(sender, transactionValue);
+        Transaction newTransaction = this.save(transactionValue, sender, receiver);
         sender.setBalance(sender.getBalance().subtract(transactionValue));
         receiver.setBalance(receiver.getBalance().add(transactionValue));
         this.repository.save(newTransaction);
         this.userService.save(sender);
         this.userService.save(receiver);
         this.sendNotification(sender, receiver);
+        return newTransaction;
     }
 
-    private void validateTransaction(User sender, BigDecimal value) throws Exception {
+    private void validate(User sender, BigDecimal value) throws Exception {
         userService.validateTransaction(sender, value);
-        boolean isAuthorized = this.authorizeTransaction();
+        boolean isAuthorized = this.authorize();
         if (!isAuthorized) {
             throw new Exception("Transação não autorizada");
         }
     }
 
-    private Transaction saveTransaction(BigDecimal value, User sender, User receiver) {
+    private Transaction save(BigDecimal value, User sender, User receiver) {
         Transaction newTransaction = new Transaction();
         newTransaction.setAmount(value);
         newTransaction.setSender(sender);
@@ -56,14 +57,18 @@ public class TransactionService {
         return newTransaction;
     }
 
-    private boolean authorizeTransaction() {
-        ResponseEntity<Map> authorizationResponse = this.restTemplate.getForEntity("https://util.devi.tools/api/v2/authorize", Map.class);
-        if (authorizationResponse.getStatusCode() == HttpStatus.OK) {
-            assert authorizationResponse.getBody() != null;
-            String message = (String) authorizationResponse.getBody().get("message");
-            return "Autorizado".equalsIgnoreCase(message);
+    private boolean authorize() throws Exception {
+        try {
+            ResponseEntity<Map> authorizationResponse = this.restTemplate.getForEntity("https://util.devi.tools/api/v2/authorize", Map.class);
+            if (authorizationResponse.getStatusCode() == HttpStatus.OK) {
+                assert authorizationResponse.getBody() != null;
+                String message = (String) authorizationResponse.getBody().get("status");
+                return "success".equalsIgnoreCase(message);
+            }
+            return false;
+        } catch (Exception err) {
+            throw new Exception("Erro na autorização do pagamento");
         }
-        return false;
     }
 
     private void sendNotification(User sender, User receiver) {
